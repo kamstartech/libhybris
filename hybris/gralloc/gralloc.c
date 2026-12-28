@@ -41,6 +41,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
 #include <assert.h>
 
 #include <dlfcn.h>
@@ -110,8 +111,12 @@ void hybris_gralloc_initialize(int framebuffer)
 {
     if (version == -1) {
 #if ANDROID_VERSION_MAJOR>=10
-        hybris_ui_initialize();
-        if (hybris_ui_check_for_symbol("graphic_buffer_allocator_allocate")) {
+        // HYBRIS_GRALLOC_DIRECT=1 skips Android's allocator service, which is unreachable beside Android
+        const char *direct = getenv("HYBRIS_GRALLOC_DIRECT");
+        int use_service = !direct || strcmp(direct, "1") != 0;
+        if (use_service)
+            hybris_ui_initialize();
+        if (use_service && hybris_ui_check_for_symbol("graphic_buffer_allocator_allocate")) {
             version = 2;
         } else
 #endif
